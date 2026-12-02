@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CartesianGrid,
   Dot,
@@ -10,23 +10,95 @@ import {
   YAxis,
 } from "recharts";
 
+// 交易时段（当日分钟数），午休 11:30 - 13:00 无数据
+const SESSION_START = 9 * 60 + 30;
+const LUNCH_START = 11 * 60 + 30;
+const LUNCH_END = 13 * 60;
+
+const formatMinuteOfDay = value => {
+  const total = Math.round(value);
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return `${hours}:${String(minutes).padStart(2, "0")}`;
+};
+
+// 分钟图刻度：落在整点/半点上，跳过午休区间的空档，避免出现"没有数据的时间刻度"
+const buildMinuteTicks = (data, width) => {
+  const values = data.map(item => item.minuteOfDay).filter(value => Number.isFinite(value));
+  if (values.length === 0) {
+    return [];
+  }
+  const min = Math.max(SESSION_START, Math.min(...values));
+  const max = Math.max(...values);
+  // 窄屏用整点、宽屏用半点，保证标签之间留出足够间距
+  const step = width > 0 && width < 460 ? 60 : 30;
+  const ticks = [];
+
+  for (let tick = Math.floor(min / step) * step; tick <= max; tick += step) {
+    if (tick > LUNCH_START && tick < LUNCH_END) {
+      continue;
+    }
+    ticks.push(tick);
+  }
+  if (ticks.length === 0) {
+    ticks.push(min);
+  }
+  return ticks;
+};
+
+// 日线图刻度：每月第一个交易日一个刻度，并按宽度抽稀，避免标签互相重叠
+const buildDailyTicks = (data, width) => {
+  const monthStarts = [];
+  let previousKey = null;
+  data.forEach(item => {
+    const [year, month] = String(item.date ?? "").split("/");
+    if (!year || !month) {
+      return;
+    }
+    const key = `${year}/${month}`;
+    if (key !== previousKey) {
+      previousKey = key;
+      monthStarts.push(item.date);
+    }
+  });
+  const maxTicks = width > 0 && width < 460 ? 4 : 6;
+  if (monthStarts.length <= maxTicks) {
+    return monthStarts;
+  }
+  const step = Math.ceil(monthStarts.length / maxTicks);
+  return monthStarts.filter((_, index) => index % step === 0);
+};
+
+// 日线标签只显示年月，缩短文字宽度以减少横轴拥挤
+const formatDailyTick = value => {
+  const [year, month] = String(value ?? "").split("/");
+  return year && month ? `${year}/${month.padStart(2, "0")}` : String(value ?? "");
+};
+
 export default function VixChart({ data, viewMode, compact = false }) {
   const containerRef = useRef(null);
-  const [hasSize, setHasSize] = useState(false);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const margin = compact
     ? { top: 8, right: 8, left: 8, bottom: 8 }
     : { top: 30, right: 20, left: 0, bottom: 30 };
+  const isDaily = viewMode === "daily";
+  const ticks = useMemo(() => {
+    if (!data?.length) {
+      return undefined;
+    }
+    return isDaily ? buildDailyTicks(data, size.width) : buildMinuteTicks(data, size.width);
+  }, [data, isDaily, size.width]);
 
   useEffect(() => {
     const container = containerRef.current;
-
     if (!container) {
       return undefined;
     }
-
     const updateSize = () => {
       const { width, height } = container.getBoundingClientRect();
-      setHasSize(width > 0 && height > 0);
+      setSize(previous =>
+        previous.width === width && previous.height === height ? previous : { width, height },
+      );
     };
 
     updateSize();
@@ -42,6 +114,8 @@ export default function VixChart({ data, viewMode, compact = false }) {
     return () => resizeObserver.disconnect();
   }, []);
 
+  const hasSize = size.width > 0 && size.height > 0;
+
   return (
     <div ref={containerRef} className="h-full w-full">
       {hasSize && (
@@ -49,14 +123,18 @@ export default function VixChart({ data, viewMode, compact = false }) {
           <LineChart data={data} margin={margin}>
             {!compact && <CartesianGrid strokeDasharray="3 3" className="opacity-25" />}
             <XAxis
-              dataKey={viewMode === "daily" ? "date" : "time"}
+              dataKey={isDaily ? "date" : "minuteOfDay"}
+              type={isDaily ? "category" : "number"}
+              domain={isDaily ? undefined : [dataMin => dataMin - 5, dataMax => dataMax + 5]}
+              ticks={ticks}
+              tickFormatter={isDaily ? formatDailyTick : formatMinuteOfDay}
               fontSize={10}
               tickLine={false}
               axisLine={false}
               hide={compact}
-              angle={viewMode === "daily" ? -45 : 0}
-              textAnchor={viewMode === "daily" ? "end" : "middle"}
-              height={viewMode === "daily" ? 60 : 30}
+              interval={0}
+              tickMargin={6}
+              height={isDaily ? 30 : 24}
             />
             <YAxis
               fontSize={10}
@@ -104,11 +182,12 @@ const CustomDot = props => {
 const CustomTooltip = ({ active, payload, label, viewMode }) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
+    const timeLabel = viewMode === "daily" ? label : (data.time ?? formatMinuteOfDay(label));
     return (
       <div className="border border-gray-200 dark:border-gray-700 rounded-sm p-0 shadow-xs backdrop-blur-xs">
         <p className="text-xs text-gray-700 dark:text-gray-400">{`隐含波动率: ${payload[0].value}%`}</p>
         <p className="text-xs text-gray-600 dark:text-gray-500">
-          {viewMode === "daily" ? `日期: ${label}` : `时间: ${label}`}
+          {viewMode === "daily" ? `日期: ${label}` : `时间: ${timeLabel}`}
         </p>
         {viewMode === "daily" && data.open && (
           <div className="space-y-1">
