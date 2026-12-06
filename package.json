@@ -52,7 +52,7 @@
     "@tailwindcss/postcss": "^4.0.0",
     "@tailwindcss/typography": "0.5.20",
     "minify-xml": "^4.5.2",
-    "oxfmt": "^0.80.0",
+    "oxfmt": "^0.81.0",
     "oxlint": "^1.63.0",
     "postcss": "8.5.33",
     "tailwindcss": "4.3.5",
