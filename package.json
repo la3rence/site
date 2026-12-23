@@ -59,6 +59,7 @@
     "unist-util-visit": "^5.0.0"
   },
   "markdown": "github",
+  "license": "LicenseRef-MITNC-1.0",
   "engines": {
     "node": "24.x"
   },
