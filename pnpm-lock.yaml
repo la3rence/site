@@ -223,7 +223,7 @@ importers:
         version: 1.0.3
       axios:
         specifier: ^1.16.0
-        version: 1.22.0(debug@4.4.3)
+        version: 1.23.0(debug@4.4.3)
       dotenv:
         specifier: 18.0.10
         version: 18.0.10
@@ -1256,8 +1256,8 @@ packages:
   asynckit@0.4.0:
     resolution: {integrity: sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q==}
 
-  axios@1.22.0:
-    resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
+  axios@1.23.0:
+    resolution: {integrity: sha512-S/cGPf+AbgUwF3JU0/oGMEcYCKIcO7srHhHN+Y72g1cP/3pk/S0a7jF8plEXjc+d4QxmTshmK3m7tvSYnEYuCQ==}
 
   bail@2.0.2:
     resolution: {integrity: sha512-0xO6mYd7JB2YesxDKplafRpsiOzPt9V02ddPCLbY1xYGPOX24NTyN50qnUxgCPcSoYMhKpAuBTjQoRZCAkUDRw==}
@@ -3157,7 +3157,7 @@ snapshots:
 
   asynckit@0.4.0: {}
 
-  axios@1.22.0(debug@4.4.3):
+  axios@1.23.0(debug@4.4.3):
     dependencies:
       follow-redirects: 1.16.3(debug@4.4.3)
       form-data: 4.0.6
@@ -4341,7 +4341,7 @@ snapshots:
 
   rehype-gist@1.0.0(debug@4.4.3):
     dependencies:
-      axios: 1.22.0(debug@4.4.3)
+      axios: 1.23.0(debug@4.4.3)
       hast-util-classnames: 2.0.1
       hast-util-from-html: 1.0.2
       hast-util-is-element: 2.1.3
